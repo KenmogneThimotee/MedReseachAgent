@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
   vllm-text:
-    image: rocm/vllm:instinct_main
+    image: rocm/vllm:latest
     container_name: vllm-text
     ports:
       - "8000:8000"
@@ -26,10 +24,11 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
-      retries: 5
+      retries: 10
+      start_period: 120s
 
   vllm-analysis:
-    image: rocm/vllm:instinct_main
+    image: rocm/vllm:latest
     container_name: vllm-analysis
     ports:
       - "8001:8001"
@@ -53,10 +52,11 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
       timeout: 10s
-      retries: 5
+      retries: 10
+      start_period: 120s
 
   vllm-vision:
-    image: rocm/vllm:instinct_main
+    image: rocm/vllm:latest
     container_name: vllm-vision
     ports:
       - "8002:8002"
@@ -80,7 +80,8 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
       interval: 30s
       timeout: 10s
-      retries: 5
+      retries: 10
+      start_period: 120s
 
   medresearch-agent:
     build: .
