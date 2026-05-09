@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  vllm-text:
+    image: rocm/vllm:instinct_main
+    container_name: vllm-text
+    ports:
+      - "8000:8000"
+    command: >
+      vllm serve Qwen/Qwen2.5-7B-Instruct
+      --served-model-name Qwen/Qwen2.5-7B-Instruct
+      --port 8000
+      --max-model-len 8192
+      --gpu-memory-utilization 0.25
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: amd
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  vllm-analysis:
+    image: rocm/vllm:instinct_main
+    container_name: vllm-analysis
+    ports:
+      - "8001:8001"
+    command: >
+      vllm serve Qwen/Qwen2.5-32B-Instruct
+      --served-model-name Qwen/Qwen2.5-32B-Instruct
+      --port 8001
+      --max-model-len 8192
+      --gpu-memory-utilization 0.50
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: amd
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  vllm-vision:
+    image: rocm/vllm:instinct_main
+    container_name: vllm-vision
+    ports:
+      - "8002:8002"
+    command: >
+      vllm serve Qwen/Qwen2-VL-7B-Instruct
+      --served-model-name Qwen/Qwen2-VL-7B-Instruct
+      --port 8002
+      --max-model-len 4096
+      --gpu-memory-utilization 0.25
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: amd
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  medresearch-agent:
+    build: .
+    container_name: medresearch-agent
+    ports:
+      - "7860:7860"
+    environment:
+      - VLLM_TEXT_URL=http://vllm-text:8000/v1
+      - VLLM_ANALYSIS_URL=http://vllm-analysis:8001/v1
+      - VLLM_VISION_URL=http://vllm-vision:8002/v1
+    depends_on:
+      vllm-text:
+        condition: service_healthy
+      vllm-analysis:
+        condition: service_healthy
+      vllm-vision:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
